@@ -1,0 +1,3 @@
+#!/bin/sh
+# Load the commit signing key into ssh-agent for 6 hours. Asks via a dialog, never stores the passphrase.
+SSH_ASKPASS="$HOME/.local/bin/sign-askpass" SSH_ASKPASS_REQUIRE=force exec ssh-add -t 6h "$HOME/.ssh/github-signing"

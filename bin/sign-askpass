@@ -1,0 +1,3 @@
+#!/bin/sh
+# Passphrase prompt for the signing key. Plain dialog, nothing is stored.
+exec kdialog --title "Signing key" --password "Passphrase for github-signing"

@@ -1,97 +1,88 @@
-# Agent tools
+# Agents
 
-This document records the initial portable setup; it does not install or configure tools automatically.
+What runs on the main machine (nobara), and how to get the same on a new one.
+`../install.sh` does the local part; the steps below fetch third-party code, so they are manual.
 
-## Ponytail
+## Rules
 
-Upstream: https://github.com/DietrichGebert/ponytail
+- `AGENTS.md`: the shared rules. Public, so nothing machine-specific in it.
+- `~/.claude/CLAUDE.md` (untracked): first line `@<checkout>/agents/AGENTS.md`, then
+  this machine's own sections (orchestrator session, host names, linger).
+  Template: `CLAUDE.local.example.md`.
+- Codex gets `~/.codex/AGENTS.md` linked to the shared file (no local section).
 
-Claude Code (run each command separately inside Claude Code):
+## Claude Code settings and hooks
+
+`claude/settings.json` is merged into `~/.claude/settings.json`; keys already set on the
+machine win. Hooks:
+
+- `hooks/redact`: PostToolUse on Bash/Grep, masks tokens, keys and passwords in tool
+  output before the model reads it, caps Bash output at 15000 chars.
+  Self-check: `~/.claude/hooks/redact/test.sh`.
+- `hooks/sonar-secrets`: secret scan on Read and on prompt submit through the SonarQube
+  CLI. Does nothing if `sonar` is not installed.
+
+## Plugins
+
+The settings enable these; Claude Code may offer to install them on start. If not,
+inside Claude Code:
 
 ```text
 /plugin marketplace add DietrichGebert/ponytail
 /plugin install ponytail@ponytail
+/plugin marketplace add JuliusBrussee/caveman
+/plugin install caveman@caveman
+/plugin install context7@claude-plugins-official
 ```
 
-Codex (requires a CLI release supporting these plugin commands):
+Versions on nobara (2026-12-21): ponytail 4.8.4, caveman 3.1.0,
+context7 from claude-plugins-official c9308d8. `playwright@claude-plugins-official` is installed but off.
+
+## Skills
+
+Not vendored here: third-party, no license in the copies. Read each before installing.
+
+| Skill | Install | State on nobara |
+|---|---|---|
+| graphify | `uv tool install graphifyy==0.9.61` then `graphify install --platform claude` | on |
+| modern-web-guidance | `npx modern-web-guidance@latest install` (interactive, auto-updates) | on |
+| review-loop | `npx skills add 2dmurali/review-loop-skill` | on |
+| to-questionnaire | `npx skills add https://github.com/mattpocock/skills --skill to-questionnaire` | on |
+| domain-modeling | `npx skills add https://github.com/mattpocock/skills --skill domain-modeling` | off (skillOverrides) |
+| emil-design-eng | `npx skills add https://github.com/emilkowalski/skills --skill emil-design-eng` | off (skillOverrides) |
+
+caveman-commit and caveman-help come with the caveman plugin; no separate install needed.
+
+## MCP servers (user scope)
 
 ```sh
-codex plugin marketplace add DietrichGebert/ponytail
-codex plugin add ponytail@ponytail
+claude mcp add -s user markitdown -- uvx markitdown-mcp   # documents to Markdown
+claude mcp add -s user sonarqube -- sonar run mcp          # needs the sonar CLI, then `sonar auth`
 ```
 
-Check installed versions on both machines before automating installation. The existing home-machine version has not been inspected.
+The Context7 MCP comes with its plugin. A Context7 API key is optional; keep it out of this repo.
 
-## Context7
+## Commit signing
 
-Upstream: https://github.com/upstash/context7
-Documentation: https://context7.com/docs/resources/all-clients
-
-Use Context7 to look up dependency documentation after checking the installed version in the project lockfile. Fall back to official documentation, source and issues when necessary. Do not call it for changes that do not need documentation.
-
-The local stdio server supports `CONTEXT7_API_KEY` in its process environment. Keep actual keys out of this public repository and inject them from a local secret store or an untracked file outside this checkout. A local MCP process still queries the Context7 service.
-
-## Public configuration and private data
-
-Keep installation instructions and configuration templates public. Keep credentials, OAuth state and private project memory separate.
-
-A private Git submodule is possible: the public parent stores the private repository URL and commit reference, not its files. Cloning that submodule requires independent authorization. Never embed credentials in its URL. Private Git is access control, not encryption; prefer a secret manager or encrypted files for tokens.
-
-## Pending work
-
-- Inspect existing Claude Code and Codex settings on the home machine.
-- Automate installation without overwriting unrelated settings.
-- Select a secret provider and configure Context7 on each machine.
-- Choose shared project memory separately from public dotfiles.
-
-## RTK: compact command output
-
-Upstream: https://github.com/rtk-ai/rtk
-Installation: https://github.com/rtk-ai/rtk/blob/develop/INSTALL.md
-
-Install RTK using the upstream instructions for the target machine. If using Cargo:
+`bin/` has the helpers `AGENTS.md` refers to. Git config they expect:
 
 ```sh
-cargo install --git https://github.com/rtk-ai/rtk rtk
+git config --global gpg.format ssh
+git config --global commit.gpgsign true
+git config --global user.signingkey ~/.ssh/github-signing.pub
+git config --global gpg.ssh.program ~/.local/bin/git-ssh-sign
 ```
 
-Then initialize each installed client separately:
+The key never goes through this repo: make a new one per machine
+(`ssh-keygen -t ed25519 -f ~/.ssh/github-signing -C "antonzlo signing"`) and add the `.pub`
+on GitHub as a signing key. `git-ssh-sign` looks for the comment `antonzlo signing`.
+`sign-askpass` uses `kdialog` (KDE).
 
-```sh
-rtk init -g
-rtk init -g --codex
-```
+## Other notes
 
-Inspect proposed settings changes before accepting. These commands are an operator-run setup, not executed by this repository's install.sh. Check existing hooks for duplicate or legacy RTK entries before initializing. Keep permission checks intact: wrapper commands change what approval rules see. Use the unfiltered log or `rtk bypass` when the compact output is insufficient. No savings percentage is assumed.
-
-## Linux desktop notifications
-
-Template: [claude-notifications.json](claude-notifications.json).
-Requires `notify-send` (Fedora/Nobara: `sudo dnf install libnotify`) and access to the logged-in desktop session's notification service.
-
-Merge the template's hook entries into `~/.claude/settings.json`; do not replace existing settings or hooks. The Notification hook signals attention is needed. Stop means Claude finished responding, not that tests passed or the task succeeded. Titles include the working-directory name.
-
-Reference: https://code.claude.com/docs/en/hooks-guide
-
-This template has not been exercised on the user's desktop. Codex desktop notifications still need a client/version-specific adapter; do not copy Claude hook schemas into Codex.
-
-## Modern Web Guidance
-
-Upstream: https://github.com/GoogleChrome/modern-web-guidance
-Installation and updates: https://developer.chrome.com/docs/modern-web-guidance/get-started
-
-Recommended upstream installation (interactive; choose installed agents):
-
-```sh
-npx modern-web-guidance@latest install
-```
-
-The documented CLI installation enables automatic updates. Use this installation route OR an agent-specific plugin installation, not duplicate installations of the same skills. Automatic updates trade strict version reproducibility for freshness; verify installed revisions when comparing behavior between machines.
-
-Use its guidance for relevant web platform, HTML, CSS, JavaScript and browser compatibility questions, within the project's browser support requirements. It is not a universal backend architecture policy.
-
-Ponytail already covers reuse of existing code and platform capabilities, avoiding speculative abstractions and completing the necessary change without dropping validation or error handling. Do not add a duplicate blanket KISS/DRY/YAGNI prompt. Extract shared code when it represents the same responsibility, not merely similar-looking lines. Read the touched code and preserve project conventions.
-
-## Setup status
-
-These are saved instructions and a notification template, not an installation on either computer. Next: inspect local versions and settings, install the selected tools, merge hooks, and verify output filtering and desktop notifications on the actual machine.
+- `shared-instructions.md`, `toolkit.md`: earlier notes (Docker/CI build rules, tool choices).
+  Not loaded by any agent; merge what you want into `AGENTS.md`.
+- `claude-notifications.json`: notify-send hook template, not in use. Claude Code's own
+  `inputNeededNotifEnabled` / `agentPushNotifEnabled` are on in the settings instead.
+- RTK is not installed on nobara. The orchestrator VM uses it as a PreToolUse hook
+  (`rtk init -g`, release binary checked against `checksums.txt`).

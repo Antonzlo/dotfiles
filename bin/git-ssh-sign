@@ -1,0 +1,4 @@
+#!/bin/sh
+# gpg.ssh.program for git: if the signing key is not in the agent, ask for it first, then sign.
+ssh-add -L 2>/dev/null | grep -q "antonzlo signing" || "$HOME/.local/bin/sign-unlock" || exit 1
+exec ssh-keygen "$@"

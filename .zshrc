@@ -34,7 +34,7 @@ setopt prompt_subst
 PROMPT='%F{blue}%~%f${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
 
 # Aliases
-alias ls='ls --color=auto' ll='ls -lah' la='ls -A'
+alias ls='ls -alh --color=auto' ll='ls -lah' la='ls -A'
 alias grep='grep --color=auto'
 alias ..='cd ..' ...='cd ../..'
 alias g=git gs='git status -sb' gd='git diff' gl='git log --oneline --graph -20'
@@ -54,3 +54,9 @@ for p in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
          /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
   [[ -f $p ]] && source $p
 done
+
+# opencode
+[[ -d ~/.opencode/bin ]] && path=(~/.opencode/bin $path)
+
+# sudo -A prompts with a KDE dialog, nothing is stored
+[[ -x /usr/bin/ksshaskpass ]] && export SUDO_ASKPASS=/usr/bin/ksshaskpass
