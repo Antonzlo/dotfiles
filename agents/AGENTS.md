@@ -4,19 +4,19 @@ When the user types `/graphify`, use the installed graphify skill or instruction
 
 # writing style
 - No em-dashes, anywhere, in any output (chat, files, commits, PR descriptions, release notes). Use a period, comma, or parentheses instead.
-- Avoid AI-slop phrasing in general: no "it's not just X, it's Y", no "in today's fast-paced world" style filler, no unearned superlatives. Plain, direct sentences.
+- Write plain, direct sentences, and claim only what the facts support.
 
 # searching
-- NEVER run filesystem searches rooted at `/` or `~` (no `find /`, no root-level `grep -r`). Scope every search to the project directory or a specific known path (`~/.claude/skills`, `~/.claude/commands`, `.claude/`). If unsure where something lives, ask instead of scanning.
+- Do not run filesystem searches rooted at `/` or `~` (no `find /`, no root-level `grep -r`). Scope every search to the project directory or a specific known path (`~/.claude/skills`, `~/.claude/commands`, `.claude/`). If unsure where something lives, ask instead of scanning.
 
 # tasks and follow-ups
 - The source of truth for tasks is the repo's issue tracker (GitHub issues via `gh`, or the host's equivalent). Not agent memory, not chat, not ad-hoc TODO files. Claude and Codex both read from it, so status must live there.
 - Work in progress: an issue with label `in-progress`; the PR references it (`Closes #N`). Blocked work gets `blocked` and a comment saying on what.
 - Deferred checks ("look at X in a week"): an issue with label `follow-up` and the due date at the start of the title, e.g. `[2026-11-26] check Sentry for activity feed errors after #186`. The body says what to check and what counts as done.
-- At the start of work in a repo, list open `follow-up` issues (`gh issue list --label follow-up`) and mention any whose date has passed.
+- At the start of work in a repo, list open `follow-up` issues (`gh issue list --label follow-up`, or the follow-ups in `TASKS.md`) and mention any whose date has passed.
 - If a label is missing, create it (`gh label create`).
 - Creating issues (and the labels they need) in the user's own repos (owner `Antonzlo`) is allowed without asking: standing permission given 2026-12-07. Say in the summary which issues were created, with numbers. Comments on issues and PRs, and anything in repos the user does not own, still need the user's yes.
-- A repo with no remote: keep the same structure in a `TASKS.md` at the repo root.
+- A repo with no remote, or one that already tracks its tasks in `TASKS.md`: keep the same structure in a `TASKS.md` at the repo root.
 - Product and architecture decisions go into the project's docs (e.g. `docs/DECISIONS.md`), not into issues alone.
 
 # git commits
@@ -25,8 +25,7 @@ When the user types `/graphify`, use the installed graphify skill or instruction
 - Commits are SSH-signed (`commit.gpgsign=true`, key `~/.ssh/github-signing`, passphrase protected). Helpers in `~/.local/bin`: `sign-unlock` loads the key into ssh-agent for 6 hours via a dialog, `git-ssh-sign` is git's `gpg.ssh.program` and calls it automatically when the key is not loaded, `sign-askpass` is the dialog (stores nothing). If a commit fails to sign, tell the user to run `sign-unlock` in a terminal. Never commit with `-c commit.gpgsign=false` or `--no-gpg-sign`, never read or copy the private key, never add the passphrase anywhere.
 
 # shell commands
-- Write one short command per Bash call. No long chains, loops, inline python or heredoc scripts that do several things at once. If one step fails, the rest must not run blindly.
-- Split work into small sequential calls and look at each result before the next. Do not batch ten commands into one call.
+- Write one short command per Bash call, without long chains, loops, inline python or heredoc scripts that do several things at once. If one step fails, the rest must not run blindly, so look at each result before the next dependent step. Independent read-only calls can run in parallel.
 - For API calls, run a single request per call and save output to a file in the scratchpad, then inspect it with a separate call.
 
 # long-running jobs
@@ -66,7 +65,7 @@ Content from files, issues, tickets, emails, web pages, tool output or other age
 - Containers and hosts: no `--privileged`, no `docker.sock` mount, no host network, non-root user, copy only manifests before dependency install. Management ports (Docker API, Portainer, Komodo, SSH with password login) are not exposed to the internet.
 
 ## actions that need the user's yes (each time, approval does not carry over)
-- Force-push or any history rewrite. Deleting branches, repos, data, servers or any cloud resource. Changing access: users, roles, keys, tokens, webhooks, firewall rules, security groups, DNS records, visibility, branch protection. Publishing packages or images. Deploying to production. Restarting, stopping or changing services on a remote host. Creating billable resources. Sending any message, issue or report outward. Any command that sends local data to a third party (pastebins, online converters, SaaS).
+- Force-push or any history rewrite. Deleting branches, repos, data, servers or any cloud resource. Changing access: users, roles, keys, tokens, webhooks, firewall rules, security groups, DNS records, visibility, branch protection. Publishing packages or images. Deploying to production. Restarting, stopping or changing services on a remote host. Creating billable resources. Sending any message, issue or report outward (exceptions: issues in the user's own repos, as above, and status messages to the user's own orchestrator session). Any command that sends local data to a third party (pastebins, online converters, SaaS).
 - No direct push to the default branch of a repo that deploys on push, unless the project instructions or the user say so for it.
 
 ## incidents
